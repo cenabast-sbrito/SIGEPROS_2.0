@@ -28,48 +28,61 @@ namespace SIGEPROS.Controllers
         [HttpGet]
         public JsonResult getDocumentosAdjuntos(string rut, string factura)
         {
+            string rutSanitizado = new string((rut ?? string.Empty).Where(char.IsDigit).ToArray());
+            factura = string.IsNullOrWhiteSpace(factura) ? "*" : factura.Trim();
 
-            factura = (factura.IsNullOrEmpty()) ? "*" : factura;
-            if (_documentosservice.ExisteDocumentoAdjunto(rut, factura) != 1) return Json(new { state = false, message = "Sin Documentos" });
+            if (_documentosservice.ExisteDocumentoAdjunto(rutSanitizado, factura) != 1)
+                return Json(new { state = false, message = "Sin Documentos" });
 
             try
             {
+                var archivosLista = new List<Archivo>();
 
-                ////string folder = _cfg.UrlBaseCedibles + int.Parse(rut) + "/procesados/";
+                // 1. Factura de Comisión (ubicada en RutaBaseFisicaComision)
+                string nombreComision = $"{_cfg.Prefijo}{rutSanitizado}_{factura}.pdf";
+                string rutaFisicaComision = Path.Combine(_cfg.RutaBaseFisicaComision, nombreComision);
+                string urlLinkComision = $"{_cfg.UrlBaseLink}FacturasComision/{nombreComision}";
 
-                string folder = _cfg.UrlBaseIODocumentos + int.Parse(rut) + "/";
+                if (System.IO.File.Exists(rutaFisicaComision))
+                {
+                    archivosLista.Add(new Archivo
+                    {
+                        Nombre = nombreComision
+                    });
+                }
 
-                Archivo archivo = new Archivo();
-                List<Archivo> archivos = new List<Archivo>();
+                // 2. Documentos Adjuntos estándar (ubicados en UrlBaseIODocumentos/{rut})
+                string folder = Path.Combine(_cfg.UrlBaseIODocumentos, rutSanitizado);
+                string urlLinkProveedor = $"{_cfg.UrlBaseLinkDocumentos}{rutSanitizado}/";
 
-                string fileFind = "???" + factura + "*.pdf";
-
-
-                var archivosLista = Directory.GetFiles(folder, fileFind)
+                if (Directory.Exists(folder))
+                {
+                    string fileFind = $"*_{factura}_*.pdf";
+                    var adjuntos = Directory.GetFiles(folder, fileFind)
                         .Select(Path.GetFileName)
                         .OrderBy(f => f)
-                        .Select(f => new Archivo { Nombre = f })
-                        .ToList();
-                ////Url = folder + int.Parse(rut) + "/procesados/",
+                        .Select(f => new Archivo { Nombre = f });
+
+                    archivosLista.AddRange(adjuntos);
+                }
+
                 var modelo = new Archivos
                 {
-                    Url = folder + "/procesados/",
-                    UrlDA = _cfg.UrlBaseLinkDocumentos + int.Parse(rut) + "/",
+                    Url = folder + "/",
+                    UrlDA = urlLinkProveedor,
                     Nombres = archivosLista
                 };
 
-                //return modelo.Nombres;
                 return Json(new
                 {
                     archivos = modelo,
+                    urlComision = urlLinkComision,
+                    nombreComision = nombreComision,
                     message = "OK",
                     state = true
                 });
-
-
-
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 return Json(new
                 {
@@ -78,7 +91,6 @@ namespace SIGEPROS.Controllers
                     state = false
                 });
             }
-
         }
 
         public Boolean existeFacturaComision(string rutProveedor, string factura)

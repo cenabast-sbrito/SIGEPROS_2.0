@@ -90,20 +90,17 @@ namespace SIGEPROS.Services
 
                         factura.ExisteComision = File.Exists(rutaComision);
                         factura.linkComision = factura.ExisteComision
-                            ? urlBaseDestinoComision + nombreComision
+                            ? $"{urlBaseLink}FacturasComision/{nombreComision}"
                             : null;
 
-                        factura.linkComision = urlBaseLink + "FacturasComision/" + nombreComision;
-
-                        // ===================== DOCUMENTO ADJUNTO (FIX ✅) =====================
+                        // ===================== DOCUMENTO ADJUNTO =====================
                         factura.ExisteDocumentoAdjunto = false;
                         factura.linkDocumentoAdjunto = null;
 
                         var rutaFisicaAdjunto = Path.Combine(rutaBaseFisicaDocumentoAdjuntoBase, factura.rutProveedor.ToString());
-                        var urlAdjunto = urlBaseDestinoDocumentoAdjuntoBase + factura.rutProveedor.ToString() + "/";
+                        var urlAdjunto = $"{urlBaseDestinoDocumentoAdjuntoBase}{factura.rutProveedor}/";
 
-                        if (!string.IsNullOrWhiteSpace(factura.rutProveedor.ToString()) &&
-                            Directory.Exists(rutaFisicaAdjunto))
+                        if (!string.IsNullOrWhiteSpace(factura.rutProveedor.ToString()) && Directory.Exists(rutaFisicaAdjunto))
                         {
                             var archivoAdjunto = Directory
                                 .EnumerateFiles(
@@ -188,7 +185,7 @@ namespace SIGEPROS.Services
                             : null;
 
                         // ===================== COMISION =====================
-                        string nombreComision = $"{prefijo}{factura.rutProveedor}_{factura.nFactura}.pdf";
+                        string nombreComision = $"{prefijo}_{factura.nFactura}.pdf";
                         string rutaComision = Path.Combine(rutaBaseFisicaComision, nombreComision);
 
                         factura.ExisteComision = File.Exists(rutaComision);
@@ -294,7 +291,7 @@ namespace SIGEPROS.Services
                             : null;
 
                         // ===================== COMISION =====================
-                        string nombreComision = $"{prefijo}{factura.rutProveedor}_{factura.nFactura}.pdf";
+                        string nombreComision = $"{prefijo}_{factura.nFactura}.pdf";
                         string rutaComision = Path.Combine(rutaBaseFisicaComision, nombreComision);
 
                         factura.ExisteComision = File.Exists(rutaComision);

@@ -32,6 +32,38 @@
     <!-- Sweet Alert 2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+    <style>
+        .banner-ambiente-test {
+            background: linear-gradient(90deg, #d32f2f, #f57c00);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 6px 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+            text-transform: uppercase;
+        }
+        .banner-badge-pulse {
+            display: inline-block;
+            background: #ffffff;
+            color: #d32f2f;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            margin-right: 8px;
+            animation: pulse-badge 1.8s infinite;
+        }
+        @@keyframes pulse-badge {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+
 </head>
 
 <body>
@@ -39,9 +71,19 @@
     <div id="toast-container-app" class="toast-container"></div>
 
     @{
+        bool esProd = Configuracion.EsProduccion(Configuration);
+        string ambiente = Configuracion.GetAmbiente(Configuration) ?? "TEST";
         string imagen = "";
         string img_cenabast = "../images/logo.png";
         string img_minsal = "../images/minsal.png";
+    }
+
+    @if (!esProd)
+    {
+        <div class="banner-ambiente-test text-center">
+            <span class="banner-badge-pulse"><i class="fas fa-exclamation-triangle"></i> ENTORNO DE PRUEBAS (@ambiente)</span>
+            <span>Atención: Usted está operando en un ambiente de pruebas. Los datos no corresponden a producción.</span>
+        </div>
     }
 
     @if (@User.HasClaim("rolSeleccionado", "ADM"))
@@ -69,36 +111,23 @@
                 <div class="container-fluid mx-4">
                     @if (User.Identity.IsAuthenticated)
                     {
-                        <a class="navbar-brand heading-xs-sans text-white" role="button" >
+                        <a class="navbar-brand heading-xs-sans text-white d-flex align-items-center" role="button" >
 
                             <img src="@imagen" />
 
+                            @if (!esProd)
+                            {
+                                <span class="badge bg-warning text-dark ms-3 fs-6 fw-bold border border-light">
+                                    <i class="fas fa-flask me-1"></i> @ambiente
+                                </span>
+                            }
+
                             @* SIGEPROS *@
-                            <button class="navbar-toggler text-white align-middle ps-2" type="button" id="hamburgerButton" aria-label="Toggle navigation">
+                            <button class="navbar-toggler text-white align-middle ps-2 ms-2" type="button" id="hamburgerButton" aria-label="Toggle navigation">
                                 <span class="material-symbols-outlined">menu</span>
                             </button>
 
                         </a>
-
-                    }
-
-                    @if (User.Identity.IsAuthenticated)
-                    {
-@*                         <div class="dropdown text-end d-flex align-items-center">
-                            <div class="">
-                                <button id="menosFuente" type="button" class="btn btn-sm btn-outline-light">
-                                    A-
-                                </button>
-
-                                <button id="resetFuente" type="button" class="btn btn-sm btn-outline-light">
-                                    A
-                                </button>
-
-                                <button id="masFuente" type="button" class="btn btn-sm btn-outline-light">
-                                    A+
-                                </button>
-                            </div>
-                        </div> *@
 
                     }
 
@@ -109,12 +138,11 @@
                         <div class="dropdown text-end d-flex align-items-center">
                             <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                                 
-                                <img src=@PathHelper.GetPath("~/images/user.png", HttpContextAccessor.HttpContext) 
+                                <img src="@Url.Content(imagenDefault)" 
                                      alt="" 
                                      width="32"
                                      height="32"
                                      class="rounded-circle me-3"
-                                     onerror="this.onerror=null; this.src='@Url.Content(imagenDefault)';"
                                      />
 
                                 <strong class="body-xs mb-0 pe-2">@User.Identity.Name</strong>
@@ -210,20 +238,16 @@
                     </div>
                 </div>
 
-
-                @if (Configuracion.GetAmbiente(Configuration) == "TEST")
+                @if (!esProd)
                 {
                     <div class="d-flex flex-column align-self-start pt-1 mt-3">
-                    
-                            <p class="mb-2 text-center">Versión @Configuracion.GetAmbiente(Configuration)</p> 
-                            <div class="d-flex gap-0 pr-5 mt-3">
-                                <div class="flex-shrink-0 bg-primario" style="height: 0.5rem; width: 41px;"></div>
-                                <div class="flex-shrink-0 bg-accent" style="height: 0.5rem; width: 69px;"></div>
-                            </div>
+                        <p class="mb-2 text-center text-warning fw-bold">Ambiente: @ambiente</p> 
+                        <div class="d-flex gap-0 pr-5 mt-3">
+                            <div class="flex-shrink-0 bg-warning" style="height: 0.5rem; width: 41px;"></div>
+                            <div class="flex-shrink-0 bg-danger" style="height: 0.5rem; width: 69px;"></div>
+                        </div>
                     </div>
                 }
-
-
 
                 <div class="d-flex flex-column justify-content-end">
                     <div class="d-flex flex-column align-self-end pt-1 mt-1">
@@ -253,11 +277,6 @@
     <script src="@Url.Content("~/js/_expediente.js")" asp-append-version="true"></script>
 
     <script src="@Url.Content("~/js/_historial.js")" asp-append-version="true"></script>
-
-
-
-
-
 
     @await RenderSectionAsync("Scripts", required: false)
 
@@ -341,6 +360,70 @@
         </div>
     </div>
 </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

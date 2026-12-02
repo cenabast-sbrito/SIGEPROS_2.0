@@ -68,90 +68,63 @@ namespace SIGEPROS.Controllers
         }
 
         [HttpPost]
-        public async Task<JsonResult> subirDocumento( IFormFile archivoPDF, string _rutProveedorCarga, string _facturaLista, string _tipoDocumentoCarga)
+        public async Task<JsonResult> subirDocumento(IFormFile archivoPDF, string _rutProveedorCarga, string _facturaLista, string _tipoDocumentoCarga)
         {
             try
             {
-                // Validar archivo
                 if (archivoPDF == null || archivoPDF.Length == 0)
                 {
-                    return Json(new
-                    {
-                        status = false,
-                        message = "Debe seleccionar un archivo PDF."
-                    });
+                    return Json(new { status = false, message = "Debe seleccionar un archivo PDF." });
                 }
 
-                // Validar extensión
                 string extension = Path.GetExtension(archivoPDF.FileName);
-
                 if (!string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase))
                 {
-                    return Json(new
-                    {
-                        status = false,
-                        message = "Sólo se permiten archivos PDF."
-                    });
+                    return Json(new { status = false, message = "Sólo se permiten archivos PDF." });
                 }
 
-                // Validar content-type
-                var tiposPermitidos = new[]
-                {
-            "application/pdf",
-            "application/octet-stream"
-        };
-
+                var tiposPermitidos = new[] { "application/pdf", "application/octet-stream" };
                 if (!tiposPermitidos.Contains(archivoPDF.ContentType, StringComparer.OrdinalIgnoreCase))
                 {
-                    return Json(new
-                    {
-                        status = false,
-                        message = "Tipo de archivo no permitido."
-                    });
+                    return Json(new { status = false, message = "Tipo de archivo no permitido." });
                 }
 
-                // Ruta destino
-                string rutaDestino = Path.Combine(
-                    _cfg.UrlBaseIODocumentos,
-                    _rutProveedorCarga);
+                // Sanitizar RUT (solo números)
+                string rutSanitizado = new string((_rutProveedorCarga ?? string.Empty).Where(char.IsDigit).ToArray());
+                string facturaSanitizada = (_facturaLista ?? string.Empty).Trim();
+
+                string rutaDestino;
+                string nombreArchivo;
+
+                if (_tipoDocumentoCarga == "FC")
+                {
+                    // FACTURA DE COMISIÓN: Se almacena en la carpeta general de FacturasComision
+                    rutaDestino = _cfg.RutaBaseFisicaComision;
+                    nombreArchivo = $"{_cfg.Prefijo}{rutSanitizado}_{facturaSanitizada}.pdf";
+                }
+                else
+                {
+                    // RESTO DE DOCUMENTOS ADJUNTOS: Se almacenan en la carpeta con el RUT del proveedor
+                    rutaDestino = Path.Combine(_cfg.UrlBaseIODocumentos, rutSanitizado);
+
+                    // Sanitizar nombre original
+                    string nombreOriginal = Path.GetFileName(archivoPDF.FileName);
+                    foreach (char c in Path.GetInvalidFileNameChars())
+                    {
+                        nombreOriginal = nombreOriginal.Replace(c, '_');
+                    }
+
+                    nombreArchivo = $"{_tipoDocumentoCarga}_{facturaSanitizada}_{nombreOriginal}";
+                }
 
                 if (!Directory.Exists(rutaDestino))
                 {
                     Directory.CreateDirectory(rutaDestino);
                 }
 
-                // Nombre original saneado
-                string nombreOriginal = Path.GetFileName(archivoPDF.FileName);
+                string rutaCompleta = Path.Combine(rutaDestino, nombreArchivo);
 
-                foreach (char c in Path.GetInvalidFileNameChars())
-                {
-                    nombreOriginal = nombreOriginal.Replace(c, '_');
-                }
-
-                // Generar nombre final
-                string nombreArchivo;
-
-                if (_tipoDocumentoCarga == "FC")
-                {
-                    nombreArchivo =
-                        $"factura_comision_{_rutProveedorCarga}_{_facturaLista}.pdf";
-                }
-                else
-                {
-                    nombreArchivo =
-                        $"{_tipoDocumentoCarga}_{_facturaLista}_{nombreOriginal}";
-                }
-
-                // Ruta completa
-                string rutaCompleta = Path.Combine(
-                    rutaDestino,
-                    nombreArchivo);
-
-                // Guardar archivo
-                await using (var stream = new FileStream(
-                    rutaCompleta,
-                    FileMode.Create,
-                    FileAccess.Write))
+                await using (var stream = new FileStream(rutaCompleta, FileMode.Create, FileAccess.Write))
                 {
                     await archivoPDF.CopyToAsync(stream);
                 }
@@ -166,11 +139,7 @@ namespace SIGEPROS.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new
-                {
-                    status = false,
-                    message = ex.Message
-                });
+                return Json(new { status = false, message = ex.Message });
             }
         }
 
@@ -180,6 +149,7 @@ namespace SIGEPROS.Controllers
             string rutaDestino = string.Empty;
             string urlBaseDocumentos = string.Empty;
             string nombreArchivo = string.Empty;
+            string prefijo = _cfg.Prefijo;
 
             try
             {
@@ -225,7 +195,7 @@ namespace SIGEPROS.Controllers
                 else
                 {
                     // Estructura para FC: prefijo + rut + _ + factura + .pdf
-                    string prefijo = "factura_comision_"; //// ConfigurationManager.AppSettings["prefijoNombreComision"]?.ToString() ?? "FC_";
+                    ////prefijo = "factura_comision_"; //// ConfigurationManager.AppSettings["prefijoNombreComision"]?.ToString() ?? "FC_";
                     nombreArchivo = $"{prefijo}{_rutProveedorUpload}_{_facturaLista}.pdf";
                 }
 

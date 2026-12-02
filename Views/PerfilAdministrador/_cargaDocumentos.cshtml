@@ -1,4 +1,5 @@
 ﻿<script>
+    let tableDocumentos = null;
 
     document.addEventListener("DOMContentLoaded", () => {
         _getListTiposDocumento('_tipoDocumentoCarga');
@@ -17,86 +18,63 @@
 
             // Validaciones
             if (!rut || rut.trim() === '') {
-                    Swal.fire('Aviso', 'Debe seleccionar un proveedor.', 'warning');
-                ////showToast("Debe seleccionar un proveedor.", "warning", 3000);
+                Swal.fire('Aviso', 'Debe seleccionar un proveedor.', 'warning');
                 btnON(btnPressed, 'Cargar');
                 return;
             }
 
             if (!factura || factura.trim() === '') {
-                    Swal.fire('Aviso', 'Debe seleccionar una Factura.', 'warning');
-                ////showToast("Debe seleccionar un documento.", "warning", 3000);
+                Swal.fire('Aviso', 'Debe seleccionar una Factura.', 'warning');
                 btnON(btnPressed, 'Cargar');
                 return;
             }
 
             if (!tdoc || tdoc.trim() === '') {
-                    Swal.fire('Aviso', 'Debe seleccionar un tipo de documento.', 'warning');
-                ////showToast("Debe seleccionar un tipo de documento.", "warning", 3000);
+                Swal.fire('Aviso', 'Debe seleccionar un tipo de documento.', 'warning');
                 btnON(btnPressed, 'Cargar');
                 return;
             }
 
             if (!fileInput.files || fileInput.files.length === 0) {
-                    Swal.fire('Aviso', 'Debe seleccionar un archivo PDF.', 'warning');
-                ////showToast("Debe seleccionar un archivo PDF.", "warning", 3000);
+                Swal.fire('Aviso', 'Debe seleccionar un archivo PDF.', 'warning');
                 btnON(btnPressed, 'Cargar');
                 return;
             }
-  
-
-
-////            if (!validarFormularioUpload()) {
-////                btnON(btnPressed, 'Cargar');
-////                return;
-////            }
 
             btnOFF(btnPressed, 'Cargando Documento...');
 
             let formData = new FormData();
-                formData.append('archivoPDF', fileInput.files[0]);
-                formData.append('__RequestVerificationToken', antiForgeryToken);
-                formData.append('_facturaLista', factura);
-                formData.append('_rutProveedorCarga', rut);
-                formData.append('_tipoDocumentoCarga', tdoc);
-                
-                $("#nombreFile").text('Documento: ' + fileInput.files[0].name);
-                
-                $.ajax({
-                    url: "../Upload/subirDocumento",
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-
-                    success: function (response) {
-                             console.log('RESPUESTA->',response); 
-                            // console.log(response.state);
-                            // console.log(typeof response.state);
-                        if (response.status) {
-                            showToast(response.message, "success", 3000);
+            formData.append('archivoPDF', fileInput.files[0]);
+            formData.append('__RequestVerificationToken', antiForgeryToken);
+            formData.append('_facturaLista', factura);
+            formData.append('_rutProveedorCarga', rut);
+            formData.append('_tipoDocumentoCarga', tdoc);
             
-                                llamarDocumentosAdjuntos(
-                                                    $('#_rutProveedorCarga').val(),$('#_facturaLista').val()                
-                                );
+            $("#nombreFile").text('Documento: ' + fileInput.files[0].name);
+            
+            $.ajax({
+                url: "../Upload/subirDocumento",
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
 
-                        } else {
-                            showToast("form-upload-documentos: Ocurrió algún error. " + response.message, "error", 4000);
-                        }
-                        btnON(btnPressed, 'Cargar');
-                    },
-                    error: function (xhr, status, error) {
-
-                            /////console.log("XHR:", xhr);
-                            /////console.log("Status:", status);
-                            /////console.log("Error:", error);
-                            /////console.log("Response:", xhr.responseText);
-
-                            showToast("form-upload-documentos 2: Ocurrió algún error.", "error", 4000);
-
-                        btnON(btnPressed, 'Cargar');
-                    }              
-                });
+                success: function (response) {
+                    if (response.status) {
+                        showToast(response.message, "success", 3000);
+                        llamarDocumentosAdjuntos(
+                            $('#_rutProveedorCarga').val(), $('#_facturaLista').val()
+                        );
+                    } else {
+                        showToast("form-upload-documentos: Ocurrió algún error. " + response.message, "error", 4000);
+                    }
+                    btnON(btnPressed, 'Cargar');
+                },
+                error: function (xhr, status, error) {
+                    showToast("form-upload-documentos 2: Ocurrió algún error.", "error", 4000);
+                    btnON(btnPressed, 'Cargar');
+                }              
+            });
         });
 
         $('#href_subirDocumentos').on('shown.bs.tab', function () {
@@ -109,204 +87,20 @@
                 console.error("Error al inicializar carga de documentos:", err);
             }
         });
+
         $("#file-upload-documento").on("change", function () {
-
-        let nombre = this.files.length
-            ? this.files[0].name
-            : "Ningún archivo seleccionado.";
-
-        $("#nombreFile").text(nombre);
-
+            let nombre = this.files.length
+                ? this.files[0].name
+                : "Ningún archivo seleccionado.";
+            $("#nombreFile").text(nombre);
         });
+
         $(document).on('change', '#_nombreProveedorCarga', function () {
-            document.getElementById('_rutProveedorCarga').value = this.value
-            _getListFacturas(document.getElementById('_rutProveedorCarga').value,'_facturaLista');
+            document.getElementById('_rutProveedorCarga').value = this.value;
+            _getListFacturas(document.getElementById('_rutProveedorCarga').value, '_facturaLista');
         });
-
     });
-    function llamarDocumentosAdjuntos(rut, factura) {
 
-       // if (existeDocumentoAjunto(rut, factura))
-            fn_getDocumentosAdjuntos(
-                factura,
-                rut,
-                true)
-       // else avisoFinProceso("Sin Documentos Adjuntos")
-       /// _getFacturaComision(rut, factura)
-    }
-    function fn_getDocumentosAdjuntos(  factura, rut,  permiteVer) {
-        try {
-
-            inicializarOTablaVacia("tablaDocumentosAdjuntos-1");
-
-            showSpinnerDocumentos('spinnerDocumentos');
-
-            let ruta, json;
-
-                ruta = "../Documentos/getDocumentosAdjuntos";
-                json = { rut: rut, factura: factura };
-
-            $.ajax({
-                type: "GET",
-                data: json,
-                url: ruta,
-
-                success: function (res) {
-                    ////console.log(res);
-                    if (!res.state) return;
-                    res.archivos.nombres.forEach(function (item, i) {
-                       let url = `${res.archivos.urlDA}${item.nombre}`;
-                       let fila = permiteVer
-                                    ? [
-                                        i + 1,
-                                        item.nombre,
-                                         `<a target='_documentosAdjuntosIFrame' href='${url}'>
-                                            <i class='fas fa-eye' style='font-size:28px'></i>
-                                         </a>`
-                                    ]
-                                    : [i + 1, item.nombre, ''];
-                        tableDocumentos.row.add(fila);
-                    });
-
-                    tableDocumentos.draw();
-
-                },
-
-                complete: function () {
-                    hideSpinnerDocumentos('spinnerDocumentos');
-                },
-
-                error: function (xhr) {
-
-                    /////console.log(xhr);
-                    hideSpinnerDocumentos('spinnerDocumentos');
-
-                    avisoFinProceso("fn_getDocumentosAdjuntos: Ocurrió algún error", xhr);
-
-                }
-            });
-
-        } catch (ex) {
-            ////console.log(ex);
-            hideSpinnerDocumentos('spinnerDocumentos');
-            avisoFinProceso("fn_getDocumentosAdjuntos: Ocurrió algún error");
-            console.error("Error:", ex);
-        }
-    }
-    function _getFacturaComision(rut, factura) {
-
-        var json = {
-            rut: rut,
-            factura: factura
-        }
-
-        try {
-            $.ajax({
-                type: "GET",
-                url: "../Documentos/getFacturaComision",
-                data: json,
-                success: function (res) {
-                    $('#upload_facturaComision').html(res.archivo);
-                },
-                error: function (xhr) {
-                    // if (xhr.status === 404) { // 404: No se encuentra el recurso
-                    //     alert('Tu sesión ha expirado.');
-                    //     window.location.href = apiUrl("");
-                    // } else {
-                        avisoFinProceso("_getFacturaComision: Ocurrio algún error");
-                    /////}
-                }
-            });
-        } catch (ex) {
-            console.error("Ha ocurrido un error : " + ex.name + " " + ex.message);
-        }
-    }
-    function inicializarOTablaVacia(tablaId) {
-
-        if ($.fn.DataTable.isDataTable('#' + tablaId)) {
-
-            tableDocumentos.clear().draw();
-
-        } else {
-
-            tableDocumentos = $('#' + tablaId).DataTable({
-                paging: true,
-                searching: false,
-                info: false,
-                autoWidth: false,
-                language: {
-                    emptyTable: "No se encontraron documentos"
-                }
-            });
-
-            // Marcar fila seleccionada
-            $('#' + tablaId + ' tbody').on('click', 'tr', function () {
-
-                $('#' + tablaId + ' tbody tr')
-                    .removeClass('fila-seleccionada');
-
-                $(this).addClass('fila-seleccionada');
-
-            });
-                $('#' + tablaId + ' tbody').on('click', 'tr, tr a', function () {
-
-        let fila = $(this).closest('tr');
-
-        $('#' + tablaId + ' tbody tr')
-            .removeClass('fila-seleccionada');
-
-        fila.addClass('fila-seleccionada');
-
-    });
-        }
-    }
-
-        function inicializarOTablaVaciaOLD(tablaId) {
-
-        if ($.fn.DataTable.isDataTable('#' + tablaId)) {
-            tableDocumentos.clear().draw();
-        } else {
-            tableDocumentos = $('#' + tablaId).DataTable({
-                paging: true,
-                searching: false,
-                info: false,
-                autoWidth: false,
-                language: {
-                    emptyTable: "No se encontraron documentos"
-                }
-            });
-        }
-    }
-        function _getListFacturas(campo, listaDestino) {
-
-        var json = {
-            rutproveedor: campo
-        }
-
-        try {
-            $.ajax({
-                type: "GET",
-                url: "../Proveedor/getListFacturas",
-                data: json,
-                success: function (res) {
-                    let option = "<option value=''>Seleccione una Factura</option>";
-                    for (var element of res) {
-                        option = option +
-                            '<option value="' + element.factura + '">' +
-                            element.factura +
-                            '</option>';
-                    }
-                    $('#' + campo).val('');
-                    $('#' + listaDestino).html(option);
-                },
-                error: function (xhr) {
-                         avisoFinProceso("_getListFacturas: Ocurrio algún error");
-                }
-            });
-        } catch (ex) {
-            console.error("Ha ocurrido un error : " + ex.name + " " + ex.message);
-        }
-    }
     function _getListTiposDocumento(listaDestino) {
         $.ajax({
             type: "GET",
@@ -324,6 +118,114 @@
                 avisoFinProceso("_getListTiposDocumento: Ocurrió algún error al cargar tipos de documento.");
             }
         });
+    }
+
+    function _getListFacturas(campo, listaDestino) {
+        var json = { rutproveedor: campo };
+
+        try {
+            $.ajax({
+                type: "GET",
+                url: "../Proveedor/getListFacturas",
+                data: json,
+                success: function (res) {
+                    let option = "<option value=''>Seleccione una Factura</option>";
+                    if (Array.isArray(res)) {
+                        for (var element of res) {
+                            option += '<option value="' + element.factura + '">' +
+                                element.factura +
+                                '</option>';
+                        }
+                    }
+                    $('#' + listaDestino).html(option);
+                },
+                error: function (xhr) {
+                    avisoFinProceso("_getListFacturas: Ocurrió algún error");
+                }
+            });
+        } catch (ex) {
+            console.error("Ha ocurrido un error : " + ex.name + " " + ex.message);
+        }
+    }
+
+    function llamarDocumentosAdjuntos(rut, factura) {
+        const iframe = document.getElementById('_documentosAdjuntosIFrame');
+        if (iframe) iframe.src = 'about:blank';
+
+        fn_getDocumentosAdjuntos(factura, rut, true);
+    }
+
+    function fn_getDocumentosAdjuntos(factura, rut, permiteVer) {
+        try {
+            inicializarOTablaVacia("tablaDocumentosAdjuntos-1");
+            showSpinnerDocumentos('spinnerCargaDA');
+
+            let ruta = "../Documentos/getDocumentosAdjuntos";
+            let json = { rut: rut, factura: factura };
+
+            $.ajax({
+                type: "GET",
+                data: json,
+                url: ruta,
+                success: function (res) {
+                    if (!res || !res.state || !res.archivos || !Array.isArray(res.archivos.nombres)) {
+                        return;
+                    }
+
+                    res.archivos.nombres.forEach(function (item, i) {
+                        // Si el archivo es la factura de comisión, usa la URL de comisiones
+                        let url = (res.nombreComision && item.nombre === res.nombreComision)
+                            ? res.urlComision
+                            : `${res.archivos.urlDA}${item.nombre}`;
+
+                        let fila = permiteVer
+                            ? [
+                                i + 1,
+                                item.nombre,
+                                `<a target='_documentosAdjuntosIFrame' href='${url}'>
+                                    <i class='fas fa-eye' style='font-size:24px'></i>
+                                 </a>`
+                            ]
+                            : [i + 1, item.nombre, ''];
+                        tableDocumentos.row.add(fila);
+                    });
+
+                    tableDocumentos.draw();
+                },
+                complete: function () {
+                    hideSpinnerDocumentos('spinnerCargaDA');
+                },
+                error: function (xhr) {
+                    hideSpinnerDocumentos('spinnerCargaDA');
+                    avisoFinProceso("fn_getDocumentosAdjuntos: Ocurrió algún error", xhr);
+                }
+            });
+        } catch (ex) {
+            hideSpinnerDocumentos('spinnerCargaDA');
+            avisoFinProceso("fn_getDocumentosAdjuntos: Ocurrió algún error");
+            console.error("Error:", ex);
+        }
+    }
+
+    function inicializarOTablaVacia(tablaId) {
+        if ($.fn.DataTable.isDataTable('#' + tablaId)) {
+            tableDocumentos.clear().draw();
+        } else {
+            tableDocumentos = $('#' + tablaId).DataTable({
+                paging: true,
+                searching: false,
+                info: false,
+                autoWidth: false,
+                language: {
+                    emptyTable: "No se encontraron documentos"
+                }
+            });
+
+            $('#' + tablaId + ' tbody').on('click', 'tr', function () {
+                $('#' + tablaId + ' tbody tr').removeClass('fila-seleccionada');
+                $(this).addClass('fila-seleccionada');
+            });
+        }
     }
 </script>
 

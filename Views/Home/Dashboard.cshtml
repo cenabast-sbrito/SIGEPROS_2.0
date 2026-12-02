@@ -1,43 +1,61 @@
-﻿<style>
+﻿@using SIGEPROS.Static
+@inject IConfiguration Configuration
 
+<style>
     .fondo-programa {
         position: relative;
         width: 100%;
-        /* height: 500px; */
         background-image: url('/images/programa-inmunizaciones.png');
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-/*         -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 8%, black 92%, transparent 100%);
-        -webkit-mask-composite: intersect;
-        mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 8%, black 92%, transparent 100%);
- */        mask-composite: intersect;
+        mask-composite: intersect;
+    }
+
+    .alerta-dashboard-test {
+        background: #fff3cd;
+        border: 2px dashed #ffc107;
+        color: #664d03;
+        border-radius: 12px;
+        padding: 18px 24px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
 </style>
 
 @{
-    string imagen = "";
+    bool esProduccion = Configuracion.EsProduccion(Configuration);
+    string ambiente = Configuracion.GetAmbiente(Configuration) ?? "TEST";
     string img_pnacpacam = "../images/portada PNACPACAM.png";
     string img_pni = "../images/portada PNI.png";
 }
 
-
-@if (User.HasClaim("Programa_0", "Administra"))
+@if (!esProduccion)
 {
-        <img class="fondo-programa"  src="@img_pnacpacam" />
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="alerta-dashboard-test d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-vial fa-2x text-warning me-3"></i>
+                    <div>
+                        <h5 class="mb-1 fw-bold text-dark">MODO DE PRUEBAS / QA ACTIVO (@ambiente.ToUpper())</h5>
+                        <p class="mb-0 text-muted">
+                            Esta instancia está configurada para pruebas. Las modificaciones y archivos cargados impactan exclusivamente el ambiente de pruebas.
+                        </p>
+                    </div>
+                </div>
+                <span class="badge bg-danger fs-6 px-3 py-2 text-uppercase">Ambiente: @ambiente</span>
+            </div>
+        </div>
+    </div>
 }
 
-@if (User.HasClaim("Programa_0", "Consulta"))
+@if (User.HasClaim("Programa_0", "Administra") || User.HasClaim("Programa_0", "Consulta"))
 {
-        <img class="fondo-programa"  src="@img_pnacpacam" />
-}
-@if (User.HasClaim("Programa_1", "Administra"))
-{
-        <img class="fondo-programa"  src="@img_pni" />
+    <img class="fondo-programa" src="@img_pnacpacam" />
 }
 
-@if (User.HasClaim("Programa_1", "Consulta"))
+@if (User.HasClaim("Programa_1", "Administra") || User.HasClaim("Programa_1", "Consulta"))
 {
-        <img class="fondo-programa"  src="@img_pni" />
+    <img class="fondo-programa" src="@img_pni" />
 }
 

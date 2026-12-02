@@ -1,19 +1,31 @@
-﻿@model FuncionarioModel
+﻿@using SIGEPROS.Static
+@inject IConfiguration Configuration
+@model FuncionarioModel
 
 @{
     ViewData["Title"] = "Inicio Sesión";
     var msjeError = TempData["MensajeError"]?.ToString();
+    bool esProduccion = Configuracion.EsProduccion(Configuration);
+    string ambiente = Configuracion.GetAmbiente(Configuration) ?? "TEST";
 }
 
 <div class="container align-items-center my-1">
     <div class="row justify-content-center">
         <form id="formLogin" asp-controller="Home" asp-action="AutenticarLDAP" method="post" class="col-xxl-5 col-xl-5 col-lg-5 col-md-5 col-sm-12 col-xs-12 rounded-3 p-5 bg-white elevation-02">
             
-            <div class="row">
+            <div class="row text-center">
                 <img src="~/images/logo.png" style="width:140px" class="mx-auto px-1" />
             </div>
 
-            <div class="row justify-content-center pt-4 pb-2">
+            @if (!esProduccion)
+            {
+                <div class="alert alert-warning border border-warning my-3 py-2 text-center" role="alert">
+                    <div class="fw-bold"><i class="fas fa-flask me-1"></i> AMBIENTE DE PRUEBAS (@ambiente.ToUpper())</div>
+                    <small class="text-muted">Servidor y base de datos de testeo</small>
+                </div>
+            }
+
+            <div class="row justify-content-center pt-2 pb-2">
                 <h5 class="fw-bold text-title lh-1 mb-3 text-center">Iniciar Sesión</h5>
             </div>
 

@@ -51,52 +51,44 @@ namespace SIGEPROS.Services
 
         public int ExisteDocumentoAdjunto(string rut, string factura)
         {
-
-            string ambiente = _cfg.Ambiente;
-            string urlBaseDestino = _cfg.UrlBaseDestino;
-            string rutaBaseFisicaExpedientes = _cfg.RutaBaseFisicaExpedientes;
-            string rutaBaseFisicaComision = _cfg.RutaBaseFisicaComision;
-            string rutaBaseFisicaDocumentoAdjuntoBase = _cfg.RutaBaseFisicaDocumentoAdjuntoBase;
-            string urlBaseDestinoDocumentoAdjuntoBase = _cfg.RutaBaseFisicaDocumentoAdjuntoBase;
-            string urlBaseDestinoComision = _cfg.RutaBaseFisicaComision;
-
-            // Retorna 1 si existe al menos un PDF que matchee con la factura; 0 en caso contrario.
-            // Si hay un error controlado (p.ej. carpeta no existe) retorna 0.
-
-            // Sanitiza RUT: deja solo números (si necesitas conservar DV, ajusta aquí).
             string rutSanitizado = new string((rut ?? string.Empty).Where(char.IsDigit).ToArray());
             if (string.IsNullOrWhiteSpace(rutSanitizado) || string.IsNullOrWhiteSpace(factura))
                 return 0;
 
-            // Lee ambiente y paths
-            string basePath = rutaBaseFisicaDocumentoAdjuntoBase;
-
-            if (string.IsNullOrWhiteSpace(basePath))
-                return 0;
+            string basePathAdjuntos = _cfg.RutaBaseFisicaDocumentoAdjuntoBase;
+            string basePathComision = _cfg.RutaBaseFisicaComision;
+            string prefijo = _cfg.Prefijo;
 
             try
             {
-                // Normaliza la carpeta del proveedor: <base>/<rutSanitizado>/
-                string proveedorFolder = Path.Combine(basePath, rutSanitizado);
+                // 1. Verificar si existe factura de comisión en su carpeta dedicada
+                if (!string.IsNullOrWhiteSpace(basePathComision))
+                {
+                    string archivoComision = Path.Combine(basePathComision, $"{prefijo}{rutSanitizado}_{factura}.pdf");
+                    if (File.Exists(archivoComision))
+                        return 1;
+                }
 
-                // Si la carpeta no existe, no hay archivos
-                if (!Directory.Exists(proveedorFolder))
-                    return 0;
+                // 2. Verificar documentos adjuntos en la carpeta del proveedor
+                if (!string.IsNullOrWhiteSpace(basePathAdjuntos))
+                {
+                    string proveedorFolder = Path.Combine(basePathAdjuntos, rutSanitizado);
+                    if (Directory.Exists(proveedorFolder))
+                    {
+                        string searchPattern = $"*_{factura}_*.pdf";
+                        if (Directory.EnumerateFiles(proveedorFolder, searchPattern, SearchOption.TopDirectoryOnly).Any())
+                            return 1;
 
-                // Patrón de búsqueda: PDFs que contengan el número de factura
-                // Si tu convención es distinta (ej. "NC_{factura}_*.pdf" o "factura_comision_{rut}_{factura}.pdf"),
-                // ajusta el patrón en consecuencia:
-                string searchPattern = $"*{factura}*.pdf";
+                        // Búsqueda flexible por si no tiene separadores estrictos
+                        if (Directory.EnumerateFiles(proveedorFolder, $"*{factura}*.pdf", SearchOption.TopDirectoryOnly).Any())
+                            return 1;
+                    }
+                }
 
-                // Enumeración eficiente (no carga todo a memoria)
-                var existe = Directory.EnumerateFiles(proveedorFolder, searchPattern, SearchOption.TopDirectoryOnly)
-                                      .Any();
-
-                return existe ? 1 : 0;
+                return 0;
             }
             catch (UnauthorizedAccessException)
             {
-                // Sin permisos para leer la carpeta → lo tratamos como "no existe" (o loguea si quieres)
                 return 0;
             }
         }
